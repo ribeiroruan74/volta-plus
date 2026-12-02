@@ -19,7 +19,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const supabase = await createClient();
   const [{ data: sub }, { data: plans }, { data: payments }] = await Promise.all([
     supabase.from("subscriptions").select("*, plans(code, name)").eq("organization_id", ctx.org.id).single(),
-    supabase.from("plans").select("id, code, name, description, price_monthly_cents, price_yearly_cents, is_custom_pricing, plan_features(feature_key, limit_value)").eq("product", ctx.org.product).eq("is_active", true).order("sort_order"),
+    supabase.from("plans").select("id, code, name, description, price_monthly_cents, price_yearly_cents, is_custom_pricing, plan_features(feature_key, limit_value, enabled)").eq("product", ctx.org.product).eq("is_active", true).order("sort_order"),
     supabase.from("payments").select("*").eq("organization_id", ctx.org.id).order("created_at", { ascending: false }).limit(24),
   ]);
   const provider = integrationStatus().payments;
@@ -50,7 +50,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         {canManage && sub && sub.status !== "canceled" && <CancelControls orgId={ctx.org.id} slug={slug} scheduled={sub.cancel_at_period_end} />}
       </Card>
       <PlanPicker orgId={ctx.org.id} slug={slug} currentCode={plan?.code ?? ""} currentCycle={sub?.billing_cycle ?? "monthly"} canManage={canManage}
-        plans={(plans ?? []).map((p) => ({ ...p, features: featureLabels(p.plan_features as { feature_key: string; limit_value: number | null }[]) }))} />
+        plans={(plans ?? []).map((p) => ({ ...p, features: featureLabels((p.plan_features as { feature_key: string; limit_value: number | null; enabled: boolean }[]).filter((f) => f.enabled !== false)) }))} />
       <Card className="mt-6">
         <CardHeader title="Histórico de pagamentos" />
         {!payments?.length ? <EmptyState title="Nenhum pagamento ainda" /> : (

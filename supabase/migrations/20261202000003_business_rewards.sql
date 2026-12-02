@@ -384,10 +384,12 @@ begin
      for update;
     if v_coupon.id is null then raise exception 'Cupom inválido ou expirado' using errcode = 'P0001'; end if;
     if p_amount_cents < v_coupon.min_purchase_cents then raise exception 'Valor mínimo do cupom não atingido' using errcode = 'P0001'; end if;
-    if v_coupon.max_uses is not null and (select count(*) from public.coupon_redemptions where coupon_id = v_coupon.id) >= v_coupon.max_uses then
+    if v_coupon.max_uses is not null and (select count(*) from public.coupon_redemptions cr join public.sales s on s.id = cr.sale_id
+        where cr.coupon_id = v_coupon.id and s.status = 'completed') >= v_coupon.max_uses then
       raise exception 'Cupom esgotado' using errcode = 'P0001';
     end if;
-    if (select count(*) from public.coupon_redemptions where coupon_id = v_coupon.id and customer_id = p_customer) >= v_coupon.max_uses_per_customer then
+    if (select count(*) from public.coupon_redemptions cr join public.sales s on s.id = cr.sale_id
+        where cr.coupon_id = v_coupon.id and cr.customer_id = p_customer and s.status = 'completed') >= v_coupon.max_uses_per_customer then
       raise exception 'Cliente já utilizou este cupom' using errcode = 'P0001';
     end if;
     v_discount := case v_coupon.benefit_type
@@ -509,7 +511,7 @@ begin
     values (p_org, t.customer_id, case when t.kind = 'credit' then 'reversal' else 'refund' end,
             -t.amount_cents, p_sale, t.id, 'Estorno: venda cancelada', auth.uid());
   end loop;
-  delete from public.coupon_redemptions where sale_id = p_sale;  -- libera o uso do cupom
+  -- uso do cupom é liberado porque a contagem considera só vendas concluídas
 
   perform public.log_audit(p_org, 'sale.canceled', 'sale', p_sale::text, jsonb_build_object('reason', p_reason));
 end $$;

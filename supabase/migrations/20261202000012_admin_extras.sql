@@ -9,7 +9,7 @@ begin
     insert into plan_features (plan_id, feature_key, enabled, limit_value) values (p_plan, p_feature, true, p_limit)
     on conflict (plan_id, feature_key) do update set enabled = true, limit_value = excluded.limit_value;
   else
-    delete from plan_features where plan_id = p_plan and feature_key = p_feature;
+    update plan_features set enabled = false where plan_id = p_plan and feature_key = p_feature;
   end if;
   perform log_audit(null, 'admin.plan_feature', 'plan', p_plan::text, jsonb_build_object('feature', p_feature, 'enabled', p_enabled, 'limit', p_limit));
 end $$;

@@ -16,8 +16,8 @@ export default async function Page() {
   let plans: Plan[] = FALLBACK_PLANS.map((p) => ({ ...p }));
   if (isSupabaseConfigured) {
     const supabase = await createClient();
-    const { data } = await supabase.from("plans").select("product, code, name, description, price_monthly_cents, is_custom_pricing, plan_features(feature_key, limit_value)").eq("is_active", true).order("sort_order");
-    if (data?.length) plans = data.map((p) => ({ ...p, features: featureLabels(p.plan_features as { feature_key: string; limit_value: number | null }[]) }));
+    const { data } = await supabase.from("plans").select("product, code, name, description, price_monthly_cents, is_custom_pricing, plan_features(feature_key, limit_value, enabled)").eq("is_active", true).order("sort_order");
+    if (data?.length) plans = data.map((p) => ({ ...p, features: featureLabels((p.plan_features as { feature_key: string; limit_value: number | null; enabled: boolean }[]).filter((f) => f.enabled !== false)) }));
   }
   const groups = [
     ["business", "VOLTA+ Business", "Para lojas e prestadores de serviço", true],
